@@ -21,9 +21,15 @@ message AuthorizeRequest {
   string pan = 8;
 }
 
-// Uma mensagem de resposta simples
+// Resposta da autorização.
+// DB-05 (merchant-service): o merchant-service grava o NSU e o código de autorização que vêm aqui e
+// RECUSA venda aprovada ("00") sem nsu_acquirer ou authorization_code. Mesmo contrato do
+// orionpay-merchant-service (src/main/proto/acquirer_switch.proto); mantenha os números dos campos iguais.
 message AuthorizeResponse {
   string transaction_id = 1;
   string status_code = 2; // Ex: "00" para Aprovado, "51" para Saldo Insuficiente
   string description = 3;
+  string nsu_acquirer = 4;       // NSU da adquirente: STAN (DE 11) enviado à bandeira
+  string nsu_brand = 5;          // Referência da rede: RRN (DE 37) da resposta, quando presente
+  string authorization_code = 6; // Código de autorização do emissor (DE 38) da resposta
 }

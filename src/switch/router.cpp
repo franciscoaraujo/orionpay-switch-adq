@@ -106,12 +106,14 @@ Router::process_authorization_sync(
 
     // --- 4. Processamento da Resposta da VisaNet ---
     std::string response_code = "91"; // Padrão: Emissor ou switch inoperante
-    std::string nsu_bandeira;
+    std::string nsu_bandeira;          // DE 38. No ISO 8583 é o código de autorização do emissor.
+    std::string retrieval_reference;   // DE 37 (RRN): referência da rede
 
     if (iso_response) {
         LOG_INFO("Roteador: Recebida resposta ISO 8583 da VisaNet para TX ID {}", transaction_uuid);
         response_code = iso_response->get_field(39);
-        nsu_bandeira = iso_response->get_field(38); // NSU da Bandeira
+        nsu_bandeira = iso_response->get_field(38);
+        retrieval_reference = iso_response->get_field(37);
     } else {
         LOG_ERROR("Roteador: Não foi recebida uma resposta da VisaNet (timeout) para TX ID {}", transaction_uuid);
     }
@@ -184,6 +186,16 @@ Router::process_authorization_sync(
 
     response.set_status_code(final_status_code);
     response.set_description(final_description);
+
+    // DB-05: o merchant-service grava estes campos e recusa venda aprovada sem NSU ou código de
+    // autorização. Campo que a bandeira não devolveu segue vazio (nunca o status_code).
+    response.set_nsu_acquirer(stan);
+    response.set_nsu_brand(retrieval_reference);
+    response.set_authorization_code(nsu_bandeira);
+    if (status == TransactionStatus::APPROVED && nsu_bandeira.empty()) {
+        LOG_ERROR("Roteador: Aprovação sem código de autorização (DE 38) para TX ID {}. STAN: {}. "
+                  "O merchant-service vai recusar a venda.", transaction_uuid, stan);
+    }
 
     return response;
 }
