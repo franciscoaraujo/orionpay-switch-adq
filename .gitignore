@@ -24,3 +24,6 @@ __pycache__/
 
 # Claude Code (configurações pessoais)
 .claude/settings.local.json
+
+# SEC-06: certificados e chaves do TLS do gRPC (gerados por tools/gen-dev-certs.sh). Nunca versionar chave privada.
+certs/

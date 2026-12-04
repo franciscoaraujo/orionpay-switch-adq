@@ -10,6 +10,7 @@
 #include "common/logger.h"
 #include "config/config_manager.h"
 #include "grpc/grpc_server.h"
+#include "grpc/grpc_tls.h"
 #include "crypto/hsm_worker.h"
 #include "database/pg_worker.h"
 #include "saf/saf_manager.h"
@@ -62,8 +63,14 @@ int main() {
         std::string server_address("0.0.0.0:50051");
         GrpcServer service(router);
 
+        // SEC-06: TLS no canal com o merchant-service (o PAN trafega aqui). Sem a seção, sobe em texto claro com alerta.
+        GrpcTlsConfig tls;
+        tls.enabled = config.value("/grpc_tls/enabled"_json_pointer, false);
+        tls.cert_file = config.value("/grpc_tls/cert_file"_json_pointer, std::string("certs/switch.crt"));
+        tls.key_file = config.value("/grpc_tls/key_file"_json_pointer, std::string("certs/switch.key"));
+
         LOG_INFO("Iniciando servidor gRPC em {}...", server_address);
-        service.Run(server_address);
+        service.Run(server_address, make_grpc_server_credentials(tls));
 
     } catch (const std::exception &e) {
         LOG_ERROR("Erro fatal na main: {}", e.what());

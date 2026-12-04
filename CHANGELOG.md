@@ -4,6 +4,12 @@ Este arquivo documenta as principais alterações e correções de bugs implemen
 
 ## Dezembro de 2026
 
+### TLS no gRPC com o merchant-service (SEC-06)
+
+- **Ação**: o servidor gRPC usa `SslServerCredentials` quando `grpc_tls.enabled` é `true` no `config.json` (`cert_file`, `key_file`). Com TLS ligado e certificado ilegível, o switch **não sobe**. Sem a seção, sobe em texto claro com `LOG_WARN` (só para desenvolvimento).
+- **Motivação**: o canal leva o PAN completo do merchant-service até o switch e estava em texto claro (`InsecureServerCredentials`).
+- **Certificados de desenvolvimento**: `tools/gen-dev-certs.sh` gera uma CA e o certificado do switch (SAN `orionpay-switch`, `localhost`, `127.0.0.1`) em `certs/` (fora do Git). O `ca.crt` vai para o merchant-service (`SWITCH_GRPC_TRUST_CERT`). Em produção, use certificados da CA interna.
+
 ### Partições diárias de `switch.transactions` criadas pelo próprio switch
 
 - **Ação**: o `PgWorker` garante as partições de hoje até +7 dias (UTC) ao conectar, de novo quando o dia (UTC) vira, e cria e tenta de novo quando um INSERT falha por falta de partição (SQLSTATE 23514).

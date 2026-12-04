@@ -19,6 +19,7 @@ A especificação original (protocolo do HSM, DDL da tabela) está em `docs/espe
 - `cmake -S . -B build && cmake --build build -j`
 - Exige CMake 3.28 ou mais novo.
 - Dependências do sistema: Protobuf, gRPC, librdkafka (`rdkafka++` via pkg-config), OpenSSL, PostgreSQL.
+- **TLS no gRPC (SEC-06):** ligue `grpc_tls.enabled` no `config.json` fora do desenvolvimento (o PAN trafega nesse canal). Certificados de desenvolvimento: `tools/gen-dev-certs.sh` (saída em `certs/`, fora do Git). Nunca versione chave privada.
 - Dependências baixadas via FetchContent: spdlog, Asio standalone, nlohmann_json, libpqxx.
 - Todo `.cpp` novo precisa ser adicionado à lista do `add_executable` no `CMakeLists.txt`.
 - O código gerado do gRPC vai para `build/generated_grpc_files`. Não edite esses arquivos.
