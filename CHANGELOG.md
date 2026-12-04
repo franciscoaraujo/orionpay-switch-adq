@@ -2,6 +2,19 @@
 
 Este arquivo documenta as principais alterações e correções de bugs implementadas no projeto.
 
+## Dezembro de 2026
+
+### Contrato gRPC: NSU e código de autorização na resposta (DB-05 do merchant-service)
+
+- **Ação**: `AuthorizeResponse` ganhou `nsu_acquirer` (4), `nsu_brand` (5) e `authorization_code` (6), preenchidos em `Router::process_authorization_sync`.
+- **Motivação**: o switch gravava o NSU em `switch.transactions`, mas não o devolvia. Sem ele, o merchant-service gravava o código de resposta (`"00"`) como NSU. O merchant-service agora recusa venda aprovada sem NSU ou código de autorização.
+- **Implementação**:
+  - `nsu_acquirer` = STAN (DE 11) enviado à bandeira.
+  - `nsu_brand` = RRN (DE 37) da resposta, quando presente.
+  - `authorization_code` = DE 38 da resposta. A coluna `switch.transactions.nsu_bandeira` continua recebendo o DE 38, como antes.
+  - Aprovação sem DE 38 gera `LOG_ERROR`, porque o merchant-service vai recusar a venda.
+- **Deploy**: este switch sobe **antes** do merchant-service com o contrato novo. Os campos são compatíveis: um cliente antigo ignora campos que não conhece.
+
 ## Março de 2024 (ou Mês Atual)
 
 ### Correção de Build: Adição da Dependência `librdkafka`
