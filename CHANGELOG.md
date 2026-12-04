@@ -4,6 +4,24 @@ Este arquivo documenta as principais alterações e correções de bugs implemen
 
 ## Dezembro de 2026
 
+### Partições diárias de `switch.transactions` criadas pelo próprio switch
+
+- **Ação**: o `PgWorker` garante as partições de hoje até +7 dias (UTC) ao conectar, de novo quando o dia (UTC) vira, e cria e tenta de novo quando um INSERT falha por falta de partição (SQLSTATE 23514).
+- **Motivação**: nenhum código criava as partições. Sem a do dia, o INSERT falhava e o registro da transação se perdia (só um `LOG_ERROR`). Visto no teste ponta a ponta de 2026-12-03.
+- **Requisito**: o usuário do banco precisa de `CREATE` no schema `switch`.
+
+### Códigos de resposta do emissor repassados ao merchant-service
+
+- **Ação**: `61` mapeado como "Limite Excedido"; qualquer outro código ISO válido (2 alfanuméricos) que o switch não conhece passa a ser repassado como está, em vez de virar `96`.
+- **Motivação**: a recusa por limite chegava ao lojista como "erro desconhecido".
+
+### PAN mascarado em todos os logs
+
+- **Ação**: `common::mask_pan` / `mask_pan_in` (`src/common/pan_mask.h`) aplicados em `grpc_server.cpp`, `router.cpp`, `database_manager.cpp` e `visanet_client.cpp` (dumps hexadecimais ISO 8583 e campos decodificados). O dump recebido da VisaNet passou de INFO para DEBUG.
+- **Motivação**: o PAN completo aparecia em INFO (inclusive com o rótulo "PAN (Completo)") e dentro dos dumps hex, onde o DE 2 em BCD expõe os dígitos. Viola PCI-DSS e a regra do `CLAUDE.md`.
+- Observação: o `CLAUDE.md` citava `Tokenizer::maskPan`, que não existe; o helper novo é `common::mask_pan`.
+
+
 ### Contrato gRPC: NSU e código de autorização na resposta (DB-05 do merchant-service)
 
 - **Ação**: `AuthorizeResponse` ganhou `nsu_acquirer` (4), `nsu_brand` (5) e `authorization_code` (6), preenchidos em `Router::process_authorization_sync`.

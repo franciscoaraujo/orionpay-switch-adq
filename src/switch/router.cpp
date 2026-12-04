@@ -1,3 +1,4 @@
+#include "../common/pan_mask.h"
 #include "router.h"
 #include "../common/logger.h"
 #include "../common/uuid_generator.h"
@@ -10,6 +11,7 @@
 #include <iomanip>
 #include <sstream>
 #include <algorithm>
+#include <cctype>
 #include <unordered_map>
 
 enum class TransactionStatus {
@@ -17,6 +19,7 @@ enum class TransactionStatus {
     DECLINED_FUNDS,
     DECLINED_GENERIC,
     DECLINED_PASSWORD,
+    DECLINED_LIMIT,
     INVALID_CARD,
     TECHNICAL_ERROR,
     UNKNOWN_ERROR
@@ -30,6 +33,7 @@ TransactionStatus getStatusFromResponseCode(const std::string& responseCode) {
         {"01", TransactionStatus::DECLINED_GENERIC},
         {"05", TransactionStatus::DECLINED_GENERIC},
         {"14", TransactionStatus::INVALID_CARD},
+        {"61", TransactionStatus::DECLINED_LIMIT},
         {"91", TransactionStatus::TECHNICAL_ERROR},
         {"96", TransactionStatus::TECHNICAL_ERROR},
         // O código do seu simulador da VisaNet pode ser mapeado aqui provisoriamente:
@@ -44,6 +48,12 @@ TransactionStatus getStatusFromResponseCode(const std::string& responseCode) {
     return TransactionStatus::UNKNOWN_ERROR; 
 }
 
+// Código de resposta ISO 8583 (DE 39): 2 caracteres alfanuméricos.
+static bool is_iso_response_code(const std::string& code) {
+    return code.size() == 2 &&
+           std::all_of(code.begin(), code.end(), [](unsigned char c) { return std::isalnum(c); });
+}
+
 Router::Router(std::shared_ptr<VisaNetClient> visanet_client)
     : visanet_client_(std::move(visanet_client)) {}
 
@@ -55,7 +65,7 @@ Router::process_authorization_sync(
     std::string transaction_uuid = common::generate_uuid();
     response.set_transaction_id(transaction_uuid);
 
-    LOG_INFO("Roteador: Processando TX ID {} para PAN: {}", transaction_uuid, request->pan());
+    LOG_INFO("Roteador: Processando TX ID {} para PAN: {}", transaction_uuid, common::mask_pan(request->pan()));
 
     if (request->pan().empty()) {
         LOG_ERROR("Roteador: PAN ausente para TX ID {}. Negando transacao.", transaction_uuid);
@@ -161,6 +171,10 @@ Router::process_authorization_sync(
             final_status_code = "51";
             final_description = "Saldo Insuficiente";
             break;
+        case TransactionStatus::DECLINED_LIMIT:
+            final_status_code = "61";
+            final_description = "Limite Excedido";
+            break;
         case TransactionStatus::DECLINED_PASSWORD:
             final_status_code = "55";
             final_description = "Senha Incorreta";
@@ -179,8 +193,15 @@ Router::process_authorization_sync(
             break;
         case TransactionStatus::UNKNOWN_ERROR:
         default:
-            final_status_code = "96";
-            final_description = "Erro Desconhecido ou Resposta Inválida";
+            // Código ISO válido que o switch não tem mapeado (ex.: 61 limite excedido, 54 cartão vencido):
+            // repassa o código real do emissor. Só vira 96 quando não há código utilizável.
+            if (is_iso_response_code(response_code)) {
+                final_status_code = response_code;
+                final_description = "Transação Negada pelo Emissor (código " + response_code + ")";
+            } else {
+                final_status_code = "96";
+                final_description = "Erro Desconhecido ou Resposta Inválida";
+            }
             break;
     }
 

@@ -1,3 +1,4 @@
+#include "../common/pan_mask.h"
 #include "visanet_client.h"
 #include "../common/logger.h"
 #include "../saf/saf_manager.h"
@@ -94,7 +95,8 @@ void VisaNetClient::send_message(unique_ptr<IsoMessage> msg, ResponseCallback on
     for (uint8_t b : *serialized_data) {
         ss_out << std::hex << std::setw(2) << std::setfill('0') << (int)b;
     }
-    LOG_DEBUG("VisaNet Outbound Router: Sending payload ({} bytes) to VisaNet. Hex: {}", serialized_data->size(), ss_out.str());
+    LOG_DEBUG("VisaNet Outbound Router: Sending payload ({} bytes) to VisaNet. Hex: {}", serialized_data->size(),
+              common::mask_pan_in(ss_out.str(), msg->get_field(2)));
 
     uint16_t length = serialized_data->size();
     serialized_data->insert(serialized_data->begin(), (length >> 8) & 0xFF);
@@ -230,19 +232,23 @@ void VisaNetClient::do_read_body(size_t body_length) {
 }
 
 void VisaNetClient::handle_response(const vector<uint8_t>& raw_data) {
-    std::stringstream ss;
-    for (uint8_t b : raw_data) {
-        ss << std::hex << std::setw(2) << std::setfill('0') << (int)b;
-    }
-    LOG_INFO("Roteador de Saída VisaNet: Recebido payload ({} bytes) da VisaNet. Hex: {}", raw_data.size(), ss.str());
+    LOG_INFO("Roteador de Saída VisaNet: Recebido payload ({} bytes) da VisaNet.", raw_data.size());
 
     try {
         auto incoming_msg = std::make_unique<IsoMessage>(IsoParser::parse(raw_data));
 
+        // Dump hexadecimal só em DEBUG e com o PAN (DE 2, em BCD) mascarado.
+        std::stringstream ss;
+        for (uint8_t b : raw_data) {
+            ss << std::hex << std::setw(2) << std::setfill('0') << (int)b;
+        }
+        LOG_DEBUG("Roteador de Saída VisaNet: Payload recebido. Hex: {}",
+                  common::mask_pan_in(ss.str(), incoming_msg->get_field(2)));
+
         // Log parsed fields for debugging correlation issues
         std::stringstream parsed_ss;
         for (const auto& p : incoming_msg->fields) {
-            parsed_ss << p.first << "=" << p.second << ";";
+            parsed_ss << p.first << "=" << (p.first == 2 ? common::mask_pan(p.second) : p.second) << ";";
         }
         LOG_DEBUG("VisaNet Outbound Router: Parsed incoming fields: {}", parsed_ss.str());
 
