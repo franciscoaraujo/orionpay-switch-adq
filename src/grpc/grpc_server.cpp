@@ -1,3 +1,4 @@
+#include "../common/pan_mask.h"
 #include "grpc_server.h"
 #include "../common/logger.h"
 #include "acquirer.pb.h"
@@ -15,7 +16,7 @@ GrpcServer::GrpcServer(std::shared_ptr<Router> router)
     LOG_INFO("Requisição de Transação Recebida do Cliente Java");
     LOG_INFO("  - ID da Transação do Cliente: {}", request->id());
     LOG_INFO("  - Merchant ID: {}", request->merchant_id());
-    LOG_INFO("  - PAN (Completo): {}", request->pan());
+    LOG_INFO("  - PAN: {}", common::mask_pan(request->pan()));
     LOG_INFO("  - Valor: {}", request->amount());
     LOG_INFO("==========================================================");
 

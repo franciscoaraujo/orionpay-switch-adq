@@ -9,6 +9,8 @@
 #include <optional> // For std::optional
 #include "../iso8583/iso_message.h"
 
+namespace pqxx { class connection; }
+
 // Estrutura que reflete a tabela pai do PostgreSQL
 struct TransactionLog {
     std::string id;            // UUID
@@ -41,6 +43,13 @@ private:
     ~PgWorker();
 
     void worker_loop(std::stop_token stoken);
+
+    // switch.transactions é particionada por dia (UTC). Cria, se faltarem, as partições de hoje
+    // até PARTITION_DAYS_AHEAD dias à frente. Sem a partição do dia, o INSERT falha e o registro se perde.
+    void ensure_partitions(pqxx::connection& conn);
+    static int current_utc_date();   // AAAAMMDD
+    static constexpr int PARTITION_DAYS_AHEAD = 7;
+    int partitions_ensured_for_ = 0; // data UTC (AAAAMMDD) da última verificação
     // void insert_db(const TransactionLog& log); // Removed
 
     std::queue<TransactionLog> log_queue_;

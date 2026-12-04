@@ -36,7 +36,7 @@ A especificação original (protocolo do HSM, DDL da tabela) está em `docs/espe
 - **Não bloqueie a thread de rede.** Operações com HSM e Postgres passam por filas e worker threads dedicadas, que usam `std::jthread` e `std::stop_token`.
 - **Seja defensivo na rede.** Assuma que o link com a bandeira vai cair. Todo timeout tem que gerar MTI 0420 no SAF para não causar perda financeira ao lojista.
 - **ISO 8583 estrito.** Respeite bitmap primário e secundário, campos fixos, LLVAR/LLLVAR e codificação BCD/ASCII.
-- **Logging com spdlog.** Use `LOG_DEBUG` para dumps hex de mensagens ISO e `LOG_ERROR` para falhas de infraestrutura ou de integridade criptográfica. Nunca logue o PAN completo, PIN Block em claro ou chaves. Use `Tokenizer::maskPan`.
+- **Logging com spdlog.** Use `LOG_DEBUG` para dumps hex de mensagens ISO e `LOG_ERROR` para falhas de infraestrutura ou de integridade criptográfica. Nunca logue o PAN completo, PIN Block em claro ou chaves. Use `common::mask_pan` / `common::mask_pan_in` (`src/common/pan_mask.h`), inclusive em dumps hexadecimais ISO.
 - **Separação por módulo:**
   - `src/network`: sockets e sessões
   - `src/iso8583`: parser e builder

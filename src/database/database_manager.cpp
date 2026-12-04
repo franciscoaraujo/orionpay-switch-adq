@@ -1,3 +1,4 @@
+#include "../common/pan_mask.h"
 #include "database_manager.h"
 #include "../common/logger.h"
 #include <stdexcept>
@@ -143,12 +144,12 @@ std::optional<SimulatedCard> DatabaseManager::lookupCard(const std::string &pan)
         std::shared_lock<std::shared_mutex> lock(card_cache_mutex_);
         auto it = card_cache_.find(pan);
         if (it != card_cache_.end()) {
-            LOG_DEBUG("Cache hit para o cartão: {}", pan);
+            LOG_DEBUG("Cache hit para o cartão: {}", common::mask_pan(pan));
             return it->second;
         }
     }
 
-    LOG_DEBUG("Cache miss para o cartão: {}. Consultando o banco...", pan);
+    LOG_DEBUG("Cache miss para o cartão: {}. Consultando o banco...", common::mask_pan(pan));
     auto card = loadSimulatedCardFromDb(pan);
     if (card) {
         std::unique_lock<std::shared_mutex> lock(card_cache_mutex_);
