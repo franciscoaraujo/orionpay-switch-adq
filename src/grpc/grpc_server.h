@@ -16,7 +16,8 @@ public:
         const ::orionpay::merchant::grpc::acquiringswitch::v1::AuthorizeRequest* request,
         ::orionpay::merchant::grpc::acquiringswitch::v1::AuthorizeResponse* response) override;
 
-    void Run(const std::string& server_address);
+    // SEC-06: credenciais vêm de make_grpc_server_credentials (TLS ou, só em desenvolvimento, texto claro).
+    void Run(const std::string& server_address, std::shared_ptr<::grpc::ServerCredentials> credentials);
 
 private:
     std::unique_ptr<::grpc::Server> server_;

@@ -1,0 +1,2 @@
+# Scripts executados no WSL/Linux: sempre LF (CRLF quebra o bash)
+*.sh text eol=lf

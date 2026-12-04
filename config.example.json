@@ -20,6 +20,11 @@
     "host": "127.0.0.1",
     "port": 8889
   },
+  "grpc_tls": {
+    "enabled": true,
+    "cert_file": "certs/switch.crt",
+    "key_file": "certs/switch.key"
+  },
   "development": {
     "enable_network_bypass": false
   }

@@ -28,9 +28,9 @@ GrpcServer::GrpcServer(std::shared_ptr<Router> router)
     return ::grpc::Status::OK;
 }
 
-void GrpcServer::Run(const std::string& server_address) {
+void GrpcServer::Run(const std::string& server_address, std::shared_ptr<::grpc::ServerCredentials> credentials) {
     ::grpc::ServerBuilder builder;
-    builder.AddListeningPort(server_address, ::grpc::InsecureServerCredentials());
+    builder.AddListeningPort(server_address, credentials);
     builder.RegisterService(this);
 
     server_ = builder.BuildAndStart();
