@@ -2,7 +2,8 @@
 import sys, subprocess, os, traceback
 
 # Compile proto to Python stubs (outputs to /tmp)
-proto = '/mnt/c/Users/chico/CLionProjects/orionpay-switch-adq/src/grpc/acquirer.proto'
+# Caminho relativo ao repositório (o projeto mudou de pasta; antes era fixo em CLionProjects)
+proto = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', 'grpc', 'acquirer.proto')
 outdir = '/tmp'
 try:
     subprocess.check_call([sys.executable, '-m', 'grpc_tools.protoc', '-I' + os.path.dirname(proto), '--python_out=' + outdir, '--grpc_python_out=' + outdir, proto])
